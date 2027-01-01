@@ -43,14 +43,18 @@ def print_score_table(table: scoring.ScoreTable) -> None:
 def prompt_keep_selection(dice_values: list[int], throw_number: int) -> list[int]:
     """Ask which dice to keep, looping until the input is valid.
 
-    Returns the 1-based positions to keep. Entering ``0`` keeps every die and
-    ends the turn early.
+    Returns the 1-based positions to keep. A blank line keeps none, rerolling
+    all dice. Entering ``0`` keeps every die and ends the turn early.
     """
     while True:
         print(f"\nThrow {throw_number} — current dice: {dice_values}")
         raw = input(
-            f"Positions to keep (1-{dice.NUM_DICE}), or {KEEP_ALL} to keep all: "
+            f"Positions to keep (1-{dice.NUM_DICE}), Enter to reroll all, "
+            f"or {KEEP_ALL} to keep all: "
         ).strip()
+
+        if not raw:
+            return []
 
         if raw == KEEP_ALL:
             return list(range(1, dice.NUM_DICE + 1))

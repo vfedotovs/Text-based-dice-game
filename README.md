@@ -60,7 +60,7 @@ A turn looks like this:
   chance          -> -
 
 Throw 1 — current dice: [3, 3, 1, 6, 3]
-Positions to keep (1-5), or 0 to keep all: 124
+Positions to keep (1-5), Enter to reroll all, or 0 to keep all: 124
 ...
 Final dice: [3, 3, 3, 5, 3]
 Save points to which category? (...): threes
@@ -75,7 +75,8 @@ may legitimately be `0`).
 - Each turn you get an initial roll of **5 dice** plus up to **2 rerolls**
   (3 rolls total).
 - Before each reroll you choose which dice to **keep** by entering their
-  positions (e.g. `135`). Entering `0` keeps every die and ends the turn early.
+  positions (e.g. `135`). Press Enter to reroll all five dice, including any
+  you kept on the previous roll. Enter `0` to keep every die and score immediately.
 - After the final roll you pick an unfilled category to **save** your dice into.
 
 ### Upper section

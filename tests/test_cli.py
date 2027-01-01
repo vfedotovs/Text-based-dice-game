@@ -11,7 +11,7 @@ from collections.abc import Iterable
 
 import pytest
 
-from dice_game import cli, dice, scoring
+from dice_game import cli, dice, game, scoring
 
 
 def feed_input(monkeypatch: pytest.MonkeyPatch, answers: Iterable[str]) -> None:
@@ -21,6 +21,25 @@ def feed_input(monkeypatch: pytest.MonkeyPatch, answers: Iterable[str]) -> None:
 
 
 class TestPromptKeepSelection:
+    @pytest.mark.parametrize(
+        ("answers", "rolls", "expected"),
+        [
+            (["", cli.KEEP_ALL], [1] * 5 + [2] * 5, [2] * 5),
+            (["13", " "], [1] * 5 + [2] * 3 + [3] * 5, [3] * 5),
+        ],
+    )
+    def test_blank_rerolls_all_at_either_prompt(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        answers: list[str],
+        rolls: list[int],
+        expected: list[int],
+    ) -> None:
+        values = iter(rolls)
+        monkeypatch.setattr(random, "randint", lambda *_: next(values))
+        feed_input(monkeypatch, answers)
+        assert game.play_turn(cli.prompt_keep_selection) == expected
+
     def test_keep_all_returns_every_position(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:

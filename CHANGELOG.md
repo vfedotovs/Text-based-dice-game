@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Pressing Enter at either keep prompt now rerolls all five dice, including
+  any kept on the previous roll. (#3)
+
 ## [0.2.0] - 2026-06-07
 
 ### Added
