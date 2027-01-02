@@ -11,14 +11,50 @@ from . import dice, game, scoring
 
 KEEP_ALL = "0"
 
+# Lower-section help: category -> (requirement, example hand, payout).
+LOWER_HELP: dict[str, tuple[str, tuple[int, ...], str]] = {
+    "three_of_a_kind": ("3+ of one number", (3, 3, 3, 5, 6), "sum of all dice"),
+    "four_of_a_kind": ("4+ of one number", (2, 2, 2, 2, 5), "sum of all dice"),
+    "full_house": (
+        "3 of one + 2 of another",
+        (2, 2, 6, 6, 6),
+        f"{scoring.FULL_HOUSE_SCORE} points",
+    ),
+    "small_straight": (
+        "4 consecutive numbers",
+        (3, 2, 4, 4, 5),
+        f"{scoring.SMALL_STRAIGHT_SCORE} points",
+    ),
+    "large_straight": (
+        "5 consecutive numbers",
+        (1, 2, 3, 4, 5),
+        f"{scoring.LARGE_STRAIGHT_SCORE} points",
+    ),
+    "yahtzee": (
+        "all 5 the same number",
+        (4, 4, 4, 4, 4),
+        f"{scoring.YAHTZEE_SCORE} points",
+    ),
+    "chance": ("any combination", (1, 3, 4, 6, 6), "sum of all dice"),
+}
+
 
 def _format_value(value: int | None) -> str:
     """Render a category value, showing unfilled categories as ``-``."""
     return "-" if value is None else str(value)
 
 
+def describe_lower_category(category: str) -> str:
+    """Return a one-line description of a lower-section category."""
+    requirement, example, payout = LOWER_HELP[category]
+    return f"{requirement}, e.g. {'-'.join(map(str, example))} ({payout})"
+
+
 def print_score_table(table: scoring.ScoreTable) -> None:
-    """Print the score table grouped by section, with subtotal and bonus."""
+    """Print the score table grouped by section, with subtotal and bonus.
+
+    Lower-section rows also describe the combination each category needs.
+    """
     print("==== My Score Table ====")
     width = max(len(label) for label in (*table, "subtotal", "bonus"))
 
@@ -37,7 +73,10 @@ def print_score_table(table: scoring.ScoreTable) -> None:
 
     print("  -- Lower section --")
     for category in scoring.LOWER_CATEGORIES:
-        print(f"  {category.ljust(width)} -> {_format_value(table[category])}")
+        value = _format_value(table[category]).ljust(2)
+        print(
+            f"  {category.ljust(width)} -> {value}  {describe_lower_category(category)}"
+        )
 
 
 def prompt_keep_selection(dice_values: list[int], throw_number: int) -> list[int]:
