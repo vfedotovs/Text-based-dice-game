@@ -58,6 +58,10 @@ line-length = 88
 target-version = "py310"
 src = ["src", "tests"]
 
+[tool.ruff.format]
+# Newer Ruff versions also format code blocks in Markdown; leave docs alone.
+exclude = ["*.md"]
+
 [tool.ruff.lint]
 # A pragmatic, sensible default rule set.
 select = [
