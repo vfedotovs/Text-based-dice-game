@@ -51,13 +51,13 @@ A turn looks like this:
   subtotal        -> 0
   bonus           -> 0  (63+ earns 35)
   -- Lower section --
-  three_of_a_kind -> -
-  four_of_a_kind  -> -
-  full_house      -> -
-  small_straight  -> -
-  large_straight  -> -
-  yahtzee         -> -
-  chance          -> -
+  three_of_a_kind -> -   3+ of one number, e.g. 3-3-3-5-6 (sum of all dice)
+  four_of_a_kind  -> -   4+ of one number, e.g. 2-2-2-2-5 (sum of all dice)
+  full_house      -> -   3 of one + 2 of another, e.g. 2-2-6-6-6 (25 points)
+  small_straight  -> -   4 consecutive numbers, e.g. 3-2-4-4-5 (30 points)
+  large_straight  -> -   5 consecutive numbers, e.g. 1-2-3-4-5 (40 points)
+  yahtzee         -> -   all 5 the same number, e.g. 4-4-4-4-4 (50 points)
+  chance          -> -   any combination, e.g. 1-3-4-6-6 (sum of all dice)
 
 Throw 1 — current dice: [3, 3, 1, 6, 3]
 Positions to keep (1-5), or 0 to keep all: 124

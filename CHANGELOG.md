@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The score table now shows a short description, example hand, and payout next to
+  each lower-section category.
+
 ## [0.2.0] - 2026-06-07
 
 ### Added

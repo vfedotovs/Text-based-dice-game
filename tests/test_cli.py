@@ -108,11 +108,32 @@ class TestPrinters:
         for category in scoring.LOWER_CATEGORIES:
             assert category in out
 
+    def test_print_score_table_describes_lower_categories(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        table = scoring.new_score_table()
+        table["full_house"] = 25  # descriptions stay visible once played
+        cli.print_score_table(table)
+        lines = capsys.readouterr().out.splitlines()
+        for category in scoring.LOWER_CATEGORIES:
+            row = next(line for line in lines if line.startswith(f"  {category} "))
+            assert row.endswith(cli.describe_lower_category(category))
+            assert len(row) <= 80  # fits a standard terminal
+
     def test_print_final_score(self, capsys: pytest.CaptureFixture[str]) -> None:
         table = scoring.new_score_table()
         table["sixes"] = 12
         cli.print_final_score(table)
         assert "12" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("category", scoring.LOWER_CATEGORIES)
+def test_lower_help_example_earns_described_payout(category: str) -> None:
+    _, example, payout = cli.LOWER_HELP[category]
+    hand = list(example)
+    assert len(hand) == dice.NUM_DICE
+    expected = sum(hand) if payout == "sum of all dice" else int(payout.split()[0])
+    assert scoring.score_category(category, hand) == expected
 
 
 def test_main_plays_full_game(
