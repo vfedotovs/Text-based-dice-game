@@ -7,11 +7,20 @@ full game loop can be exercised without a real terminal.
 from __future__ import annotations
 
 import random
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 
 import pytest
 
-from dice_game import cli, dice, scoring
+from dice_game import cli, dice, scoring, terminal
+
+HAND = [3, 3, 3, 5, 6]
+
+
+@pytest.fixture(autouse=True)
+def plain_prompt(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Use the numbered prompt by default, even under ``pytest -s``."""
+    monkeypatch.setattr(terminal, "supports_menu", lambda *_: False)
 
 
 def feed_input(monkeypatch: pytest.MonkeyPatch, answers: Iterable[str]) -> None:
@@ -49,17 +58,17 @@ class TestPromptKeepSelection:
 class TestPromptSaveCategory:
     def test_valid_category_returned(self, monkeypatch: pytest.MonkeyPatch) -> None:
         feed_input(monkeypatch, ["threes"])
-        assert cli.prompt_save_category(scoring.new_score_table()) == "threes"
+        assert cli.prompt_save_category(scoring.new_score_table(), HAND) == "threes"
 
     def test_is_case_insensitive(self, monkeypatch: pytest.MonkeyPatch) -> None:
         feed_input(monkeypatch, ["SIXES"])
-        assert cli.prompt_save_category(scoring.new_score_table()) == "sixes"
+        assert cli.prompt_save_category(scoring.new_score_table(), HAND) == "sixes"
 
     def test_reprompts_on_invalid(
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         feed_input(monkeypatch, ["sevens", "ones"])
-        assert cli.prompt_save_category(scoring.new_score_table()) == "ones"
+        assert cli.prompt_save_category(scoring.new_score_table(), HAND) == "ones"
         assert "Invalid category" in capsys.readouterr().out
 
     def test_reprompts_on_already_filled_category(
@@ -68,8 +77,70 @@ class TestPromptSaveCategory:
         table = scoring.new_score_table()
         table["ones"] = 3  # already played, must not be offered again
         feed_input(monkeypatch, ["ones", "twos"])
-        assert cli.prompt_save_category(table) == "twos"
+        assert cli.prompt_save_category(table, HAND) == "twos"
         assert "Invalid category" in capsys.readouterr().out
+
+    def test_number_selects_from_open_categories(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        table = scoring.new_score_table()
+        table["ones"] = 3  # numbering skips it, so 2 is now threes
+        feed_input(monkeypatch, ["2"])
+        assert cli.prompt_save_category(table, HAND) == "threes"
+
+    @pytest.mark.parametrize("bad", ["0", "14", "-1", "", "²"])
+    def test_reprompts_on_bad_number(
+        self,
+        bad: str,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        feed_input(monkeypatch, [bad, "13"])
+        assert cli.prompt_save_category(scoring.new_score_table(), HAND) == "chance"
+        assert "Invalid category" in capsys.readouterr().out
+
+    def test_previews_points_for_each_open_category(
+        self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        table = scoring.new_score_table()
+        table["sixes"] = 12
+        feed_input(monkeypatch, ["1"])
+        cli.prompt_save_category(table, HAND)
+        rows = [r.split() for r in capsys.readouterr().out.splitlines() if ")" in r]
+        open_categories = [c for c in scoring.CATEGORIES if c != "sixes"]
+        assert [(r[1], int(r[2])) for r in rows] == [
+            (c, scoring.score_category(c, HAND)) for c in open_categories
+        ]
+
+
+class TestCategoryMenu:
+    @pytest.mark.parametrize(
+        ("keys", "expected"),
+        [
+            ([], "ones"),
+            ([terminal.DOWN, terminal.DOWN, terminal.UP], "twos"),
+            ([terminal.UP], "chance"),  # wraps to the end
+            ([terminal.UP, terminal.DOWN], "ones"),  # and back to the start
+            (["3"], "threes"),
+            (["1", "2"], "yahtzee"),  # two-digit option
+            (["1", "4"], "fours"),  # 14 is out of range: start again at 4
+            (["1", terminal.DOWN, "2"], "twos"),  # arrows reset the number
+            (["3", "0"], "threes"),
+            (["x", terminal.OTHER], "ones"),  # unused keys are ignored
+        ],
+    )
+    def test_keys_select_category(
+        self, keys: list[str], expected: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        pending = iter([*keys, terminal.ENTER])
+
+        @contextmanager
+        def fake_reader() -> Iterator[Callable[[], str]]:
+            yield lambda: next(pending)
+
+        monkeypatch.setattr(terminal, "supports_menu", lambda *_: True)
+        monkeypatch.setattr(terminal, "key_reader", fake_reader)
+        assert cli.prompt_save_category(scoring.new_score_table(), HAND) == expected
 
 
 class TestPrinters:

@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - The score table now shows a short description, example hand, and payout next to
   each lower-section category.
+- Choosing where to save a turn is now a menu that previews the points each open
+  category would earn. Select with the up/down arrows or an option number, then
+  press Enter. Terminals without menu support get a numbered prompt, which also
+  still accepts category names.
 
 ## [0.2.0] - 2026-06-07
 
