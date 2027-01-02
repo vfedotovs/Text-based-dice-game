@@ -63,7 +63,16 @@ Throw 1 — current dice: [3, 3, 1, 6, 3]
 Positions to keep (1-5), or 0 to keep all: 124
 ...
 Final dice: [3, 3, 3, 5, 3]
-Save points to which category? (...): threes
+
+Save points to which category?
+Use up/down or type a number, then press Enter.
+   1) ones              0 points
+   2) twos              0 points
+>  3) threes           12 points
+   4) fours             0 points
+...
+
+Saved 12 points to threes.
 ```
 
 Unfilled categories show as `-`; once played a category holds its score (which
@@ -77,6 +86,8 @@ may legitimately be `0`).
 - Before each reroll you choose which dice to **keep** by entering their
   positions (e.g. `135`). Entering `0` keeps every die and ends the turn early.
 - After the final roll you pick an unfilled category to **save** your dice into.
+  The menu previews the points each one would earn: move with the up/down arrows
+  or type an option's number, then press Enter.
 
 ### Upper section
 
@@ -120,7 +131,8 @@ src/dice_game/
   dice.py       # pure dice logic (rolling, selection, reroll)
   scoring.py    # pure scoring logic
   game.py       # turn orchestration
-  cli.py        # all input/output + the game loop
+  terminal.py   # single-key input for the menus
+  cli.py        # prompts, output + the game loop
 tests/          # pytest suite mirroring the package
 ```
 

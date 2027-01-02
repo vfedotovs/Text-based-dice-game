@@ -1,13 +1,13 @@
 """Command-line interface: all ``print``/``input`` lives here.
 
-This module is the only place that talks to the terminal. It wires the pure
+Raw key presses are read through :mod:`dice_game.terminal`. This module wires the pure
 logic in :mod:`dice_game.dice`, :mod:`dice_game.scoring`, and the orchestration
 in :mod:`dice_game.game` together into a playable game.
 """
 
 from __future__ import annotations
 
-from . import dice, game, scoring
+from . import dice, game, scoring, terminal
 
 KEEP_ALL = "0"
 
@@ -106,18 +106,77 @@ def prompt_keep_selection(dice_values: list[int], throw_number: int) -> list[int
         print("Invalid selection, please try again.")
 
 
-def prompt_save_category(table: scoring.ScoreTable) -> str:
-    """Ask the player which unfilled category to save points to, until valid."""
-    available = [c for c in scoring.CATEGORIES if table[c] is None]
+def _format_option(number: int, category: str, points: int) -> str:
+    """Render one save option with the points it would earn."""
+    width = max(map(len, scoring.CATEGORIES))
+    return f"{number:>2}) {category.ljust(width)}  {points:>2} points"
+
+
+def _select_from_menu(options: list[str], read_key: terminal.KeyReader) -> int:
+    """Draw ``options`` as a live menu and return the index the player confirms.
+
+    Up/down move the highlight (wrapping around), typing a number jumps to that
+    option, and Enter confirms.
+    """
+    selected = 0
+    typed = ""
+    first_draw = True
     while True:
-        choice = (
-            input(f"Save points to which category? ({', '.join(available)}): ")
-            .strip()
-            .lower()
-        )
-        if choice in available:
-            return choice
+        if not first_draw:
+            print(f"\x1b[{len(options)}A", end="")  # back to the first option
+        first_draw = False
+        for index, option in enumerate(options):
+            row = f"\x1b[7m> {option}\x1b[0m" if index == selected else f"  {option}"
+            print(f"\r\x1b[2K{row}")
+
+        key = read_key()
+        if key == terminal.ENTER:
+            return selected
+        if key in (terminal.UP, terminal.DOWN):
+            step = 1 if key == terminal.DOWN else -1
+            selected = (selected + step) % len(options)
+            typed = ""
+        elif key in tuple("0123456789"):
+            # Extend the number ("1" then "2" is 12), or start a new one.
+            for candidate in (typed + key, key):
+                if 1 <= int(candidate) <= len(options):
+                    typed = candidate
+                    selected = int(candidate) - 1
+                    break
+            else:
+                typed = ""
+
+
+def _prompt_for_option(options: list[str], categories: list[str]) -> int:
+    """Ask for an option by number or category name, looping until valid."""
+    for option in options:
+        print(f"  {option}")
+    while True:
+        choice = input(f"Option number (1-{len(options)}) or name: ").strip().lower()
+        if choice in categories:
+            return categories.index(choice)
+        if choice.isdecimal() and 1 <= int(choice) <= len(options):
+            return int(choice) - 1
         print("Invalid category, please try again.")
+
+
+def prompt_save_category(table: scoring.ScoreTable, dice_values: list[int]) -> str:
+    """Ask which unfilled category to save to, previewing each one's points.
+
+    Uses a live arrow-key menu when the terminal supports it, and otherwise a
+    plain numbered prompt.
+    """
+    available = [c for c in scoring.CATEGORIES if table[c] is None]
+    options = [
+        _format_option(number, category, scoring.score_category(category, dice_values))
+        for number, category in enumerate(available, start=1)
+    ]
+    print("\nSave points to which category?")
+    if terminal.supports_menu(len(options), max(map(len, options)) + 2):
+        print("Use up/down or type a number, then press Enter.")
+        with terminal.key_reader() as read_key:
+            return available[_select_from_menu(options, read_key)]
+    return available[_prompt_for_option(options, available)]
 
 
 def print_final_score(table: scoring.ScoreTable) -> None:
@@ -134,8 +193,10 @@ def main() -> None:
         print_score_table(table)
         final_dice = game.play_turn(prompt_keep_selection)
         print(f"\nFinal dice: {final_dice}")
-        category = prompt_save_category(table)
-        table[category] = scoring.score_category(category, final_dice)
+        category = prompt_save_category(table, final_dice)
+        points = scoring.score_category(category, final_dice)
+        table[category] = points
+        print(f"\nSaved {points} points to {category}.\n")
 
     print_score_table(table)
     print_final_score(table)
